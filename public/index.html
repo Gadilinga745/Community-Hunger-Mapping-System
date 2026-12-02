@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Hunger Mapping System</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .controls select,
+        .controls input,
+        .controls button {
+            padding: 10px 15px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .controls button {
+            background: #667eea;
+            color: white;
+            border: none;
+            transition: 0.3s;
+        }
+        
+        .controls button:hover {
+            background: #764ba2;
+        }
+        
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        #map {
+            height: 500px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        table thead {
+            background: #f9f9f9;
+        }
+        
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .severity-high {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        
+        .severity-medium {
+            color: #f57c00;
+            font-weight: bold;
+        }
+        
+        .severity-critical {
+            color: #b71c1c;
+            font-weight: bold;
+        }
+        
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab-button {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            transition: 0.3s;
+        }
+        
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                padding: 15px 20px;
+            }
+            
+            .header h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🗺️ Community Hunger Mapping System</h1>
+        <p>GIS-based platform for identifying food insecurity hotspots and tracking beneficiaries</p>
+    </div>
+    
+    <div class="container">
+        <!-- Dashboard Summary -->
+        <div class="grid">
+            <div class="stat-card">
+                <h3>Total Beneficiaries</h3>
+                <div class="value" id="totalBeneficiaries">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Hunger Hotspots</h3>
+                <div class="value" id="totalHotspots">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Critical Areas</h3>
+                <div class="value" id="criticalHotspots">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Active Initiatives</h3>
+                <div class="value" id="totalActivities">0</div>
+            </div>
+        </div>
+        
+        <!-- Controls -->
+        <div class="controls">
+            <select id="cityFilter" onchange="filterByCity()">
+                <option value="">All Cities</option>
+            </select>
+            <select id="severityFilter" onchange="filterBySeverity()">
+                <option value="">All Severity Levels</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+            <input type="text" id="searchInput" placeholder="Search location..." onkeyup="searchLocations()">
+            <button onclick="resetFilters()">Reset Filters</button>
+        </div>
+        
+        <!-- Interactive Map -->
+        <div class="section">
+            <h2>Interactive Hunger Hotspot Map</h2>
+            <div id="map"></div>
+        </div>
+        
+        <!-- Analytics Section -->
+        <div class="section">
+            <h2>Analytics & Reports</h2>
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="switchTab('city-wise')">City-wise Report</button>
+                <button class="tab-button" onclick="switchTab('activity-wise')">Activity-wise Analysis</button>
+                <button class="tab-button" onclick="switchTab('severity')">Severity Distribution</button>
+                <button class="tab-button" onclick="switchTab('demographics')">Beneficiary Demographics</button>
+            </div>
+            
+            <div id="city-wise" class="tab-content active">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <canvas id="cityBeneficiariesChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="cityHotspotsChart"></canvas>
+                    </div>
+                </div>
+                <table id="cityTable"></table>
+            </div>
+            
+            <div id="activity-wise" class="tab-content">
+                <div class="chart-container">
+                    <canvas id="activityChart"></canvas>
+                </div>
+                <table id="activityTable"></table>
+            </div>
+            
+            <div id="severity" class="tab-content">
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+                <table id="severityTable"></table>
+            </div>
+            
+            <div id="demographics" class="tab-content">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <canvas id="demographicsChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="healthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Hotspots Table -->
+        <div class="section">
+            <h2>Hunger Hotspots Directory</h2>
+            <div id="hotspotsLoading" class="loading">Loading hotspots...</div>
+            <table id="hotspotsTable" style="display:none;">
+                <thead>
+                    <tr>
+                        <th>Location</th>
+                        <th>City</th>
+                        <th>Severity</th>
+                        <th>Beneficiaries</th>
+                        <th>Households</th>
+                        <th>Primary Cause</th>
+                    </tr>
+                </thead>
+                <tbody id="hotspotsBody"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
